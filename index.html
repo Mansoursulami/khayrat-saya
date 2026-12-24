@@ -1111,7 +1111,7 @@ form>button.btn:not(.secondary):not(.small){display:block;width:100%;margin-top:
   <div id="dailyLivestockContent" style="display:none">
     <div class="card no-print" style="padding:10px;display:flex;gap:10px;align-items:center;margin-bottom:12px">
       <button class="btn small secondary" id="lvBackBtn" onclick="backDailySec()">⬅️ تغيير القسم</button>
-      <b style="font-size:1.05em">🐄 قسم المواشي</b>
+      <b style="font-size:1.05em" id="lvDailyTitle">🐄 قسم المواشي</b>
     </div>
     <div id="lvFormPicker"></div>
 
@@ -4699,7 +4699,7 @@ function ksKeyBind(){
   KEY=k; return k;
 }
 ksKeyBind();
-const KS_VER="v12.50-A";
+const KS_VER="v12.51-A";
 function defAccounts(){
   /* دليل حسابات بنمط فودكس: 1 أصول، 2 التزامات، 3 حقوق ملكية، 4 إيرادات، 5 مصروفات */
   const base = [
@@ -5510,6 +5510,14 @@ var FARM_PLAN=null; /* var وليس let: refreshSections تعمل قبل هذا 
 window.__ksReadOnly=false;
 const PLAN_MODS=[["agri","🌱","الزراعة"],["lvs","🐑","المواشي"],["fish","🐟","الأسماك"]];
 function planIsProvider(){ try{ const s=cloudSess(); return !!s&&String(s.email||"").toLowerCase()===PROVIDER_EMAIL; }catch(e){ return false; } }
+/* 🐑 v12.51-A: قسم المواشي يُعرَف بنوعه لا باسمه. كانت 11 نقطة تقارن بالاسم الحرفي «قسم المواشي»
+   فمزرعة سمّت قسمها «حظيرة 1» (وهو اقتراح معالج البدء نفسه) لا تصل لنماذج المواشي إطلاقاً.
+   ksIsLvsSec ⇒ سؤال، true = القسم مواشٍ (تُستدعى موجبةً). lvsSecName ⇒ اسم قسم المواشي الفعلي. */
+function ksIsLvsSec(s){ s=String(s||""); if(!s) return false; if(s==="قسم المواشي") return true; try{ return secModule(s)==="lvs"; }catch(e){ return false; } }
+function lvsSecName(){
+  try{ const l=(DB.settings.sections||[]).filter(x=>x&&x.name); const a=l.find(x=>x.mod==="lvs"); if(a) return a.name; const b=l.find(x=>!x.mod&&ksIsLvsSec(x.name)); if(b) return b.name; }catch(e){}
+  return "قسم المواشي"; }
+function lvsCurSec(){ try{ if(typeof CUR_DAILY_SEC!=="undefined"&&ksIsLvsSec(CUR_DAILY_SEC)) return CUR_DAILY_SEC; }catch(e){} try{ if(typeof CUR_SEC!=="undefined"&&ksIsLvsSec(CUR_SEC)) return CUR_SEC; }catch(e){} return lvsSecName(); }
 function secModule(sec){ const s=String(sec||"");
   /* v12.44-A: النوع خاصية محفوظة على القسم (mod) — الاستنتاج من الاسم احتياط للأقسام القديمة فقط */
   try{ const list=(typeof DB!=="undefined"&&DB&&DB.settings&&DB.settings.sections)||[]; const hit=list.find(x=>x&&x.name===s&&x.mod); if(hit) return hit.mod; }catch(e){}
@@ -5888,7 +5896,7 @@ function ksOnboardMaybe(){
     ksOnboardOpen();
   }catch(e){}
 }
-const ONB_SUGGEST={agri:["الزراعة المكشوفة","المشتل","بيت محمي 1"], lvs:["حظيرة 1"], fish:["الاستزراع السمكي (بلطي)"]};
+const ONB_SUGGEST={agri:["الزراعة المكشوفة","المشتل","بيت محمي 1"], lvs:["قسم المواشي"], fish:["الاستزراع السمكي (بلطي)"]};
 const ONB_TYPES={agri:["خضار","تمور","فواكه"], fish:["أسماك"], lvs:[]};
 let __onb=null;
 function ksOnboardOpen(){
@@ -5910,7 +5918,7 @@ function ksOnboardRender(){
     +'<p class="muted" style="font-size:.78rem">الرقم الضريبي والسجل التجاري تُدخلهما لاحقاً من بيانات المنشأة — لأنهما يُقفلان بعد أول حفظ.</p>';
   else if(o.step===1) body='<p class="muted" style="font-size:.8rem;margin-bottom:8px">اختر ما تعمل به المزرعة فعلاً — يمكن تغييره لاحقاً من الاشتراك</p><div style="display:flex;gap:8px;flex-wrap:wrap">'
     +o.avail.map(k=>'<button type="button" class="lskChip'+(o.mods[k]?" on":"")+'" style="padding:10px 16px;font-size:.9rem" onclick="__onb.mods[\''+k+'\']=!__onb.mods[\''+k+'\'];ksOnboardRender()">'+L[k]+'</button>').join("")+'</div>';
-  else if(o.step===2) body='<p class="muted" style="font-size:.8rem;margin-bottom:8px">قسم في كل سطر — عدّل الأسماء كما تريد، والنوع ثابت بالمجموعة</p><div class="row">'
+  else if(o.step===2) body='<p class="muted" style="font-size:.8rem;margin-bottom:8px">قسم في كل سطر — عدّل الأسماء كما تريد، والنوع ثابت بالمجموعة. المواشي والأسماك: قسم واحد يكفي — الحظائر والأحواض تُضاف داخله لاحقاً</p><div class="row">'
     +chosen.map(k=>'<div><label>'+L[k]+'</label><textarea id="onbSec_'+k+'" rows="4" style="width:100%">'+escH(o.secs[k]||"")+'</textarea></div>').join("")+'</div>';
   else body='<p class="muted" style="font-size:.8rem;margin-bottom:8px">المنتجات التي تبيعها — ألغِ ما لا تحتاجه وأضف غيره سطراً في كل مرة</p>'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+DEFAULT_PRODUCTS.filter(p=>chosen.some(k=>ONB_TYPES[k].includes(p[1]))).map(p=>'<label class="lskChip'+(o.prods.has(p[0])?" on":"")+'" style="padding:6px 12px;cursor:pointer"><input type="checkbox" style="display:none" '+(o.prods.has(p[0])?"checked":"")+' onchange="if(this.checked)__onb.prods.add(\''+escH(p[0])+'\');else __onb.prods.delete(\''+escH(p[0])+'\');ksOnboardRender()">'+escH(p[0])+' <span class="muted">('+p[1]+')</span></label>').join("")+'</div>'
@@ -5969,7 +5977,8 @@ function ksDemoLoad(){
   DB.settings.sections=DB.settings.sections&&DB.settings.sections.length?DB.settings.sections:[];
   const ensureSec=(name,mod)=>{ if(!DB.settings.sections.some(x=>x.name===name)) DB.settings.sections.push({name,short:name,irrig:"auto",mod}); };
   if(on("agri")){ ensureSec("الزراعة المكشوفة","agri"); ensureSec("بيت محمي 1","agri"); }
-  if(on("lvs")) ensureSec("حظيرة 1","lvs");
+  /* v12.51-A: قسم مواشٍ واحد يكفي — لا يُضاف ثانٍ إن كان للمزرعة قسمها (و«حظيرة 1» حظيرة داخله لا قسم) */
+  if(on("lvs") && !DB.settings.sections.some(x=>x&&(x.mod==="lvs"||(!x.mod&&ksIsLvsSec(x.name))))) ensureSec("قسم المواشي","lvs");
   if(on("fish")) ensureSec(DB.settings.fishSection||"الاستزراع السمكي (بلطي)","fish");
   refreshSections();
   if(!DB.settings.companyName) DB.settings.companyName="مزرعة تجريبية";
@@ -8167,6 +8176,8 @@ let CUR_DAILY_SEC = null;
 function secIconOf(s){
   s=String(s||"");
   if(typeof FISH_SECTION!=="undefined" && s===FISH_SECTION) return "🐟";
+  /* v12.51-A: النوع المحفوظ على القسم يحكم الأيقونة قبل الاسم — «حظيرة 1» مواشٍ لا زراعة */
+  try{ const _h=((DB.settings||{}).sections||[]).find(x=>x&&x.name===s&&x.mod); if(_h){ if(_h.mod==="lvs") return "🐑"; if(_h.mod==="fish") return "🐟"; } }catch(e){}
   if(/سمك|استزراع/.test(s)) return "🐟";
   if(/مواشي|ضان|أغنام|ماعز|إبل|أبقار|دواجن/.test(s)) return "🐑";
   if(/مشتل/.test(s)) return "🌱";
@@ -8206,7 +8217,7 @@ function renderDailySecPicker(){
 let CUR_CYCLE_SEC = null;
 function renderCycleSecPicker(){
   const box=document.getElementById("cycleSecPicker"); if(!box) return;
-  const secs = SECTIONS.filter(s=>s!=="قسم المواشي").filter(s=>isOwner()||canSec(s));
+  const secs = SECTIONS.filter(s=>!ksIsLvsSec(s)).filter(s=>isOwner()||canSec(s));
   box.innerHTML = `
     <h2 style="margin-bottom:14px">🌱 الدورات — اختر القسم</h2>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:10px">
@@ -8432,7 +8443,8 @@ function selectDailySec(sec){
   // لو أسماك — روح لتبويب الأسماك
   if(sec === FISH_SECTION){ showTab("fish"); CUR_DAILY_SEC=null; return; }
   // لو قسم المواشي — أظهر نماذج المواشي الخاصة
-  if(sec === "قسم المواشي"){
+  if(ksIsLvsSec(sec)){
+    try{ const _t=document.getElementById("lvDailyTitle"); if(_t) _t.textContent="🐄 "+sec; }catch(e){}
     dailySecPicker.style.display = "none";
     dailyContent.style.display = "none";
     const lvc = document.getElementById("dailyLivestockContent");
@@ -9721,7 +9733,7 @@ function printFarmCensus(){
   let html="";
 
   /* المحاصيل حسب الأقسام النباتية */
-  SECTIONS.filter(s=>s!=="قسم المواشي"&&s!==FISH_SECTION).forEach(sec=>{
+  SECTIONS.filter(s=>!ksIsLvsSec(s)&&s!==FISH_SECTION).forEach(sec=>{
     const cyc=DB.cycles.filter(c=>c.section===sec&&c.status==="نشطة");
     /* إنتاج السنة لهذا القسم مجمعاً بالمنتج */
     const prodKg={};
@@ -9745,7 +9757,7 @@ function printFarmCensus(){
 
   /* الأشجار المعمرة من الأصول */
   const treeRe=/شجر|نخيل|نخل|ليمون|زيتون|برتقال|مانجو|تين|رمان|فاكهة/;
-  const trees=(DB.fixedAssets||[]).filter(a=>a.tree||treeRe.test(a.name||"")||(a.section&&a.section!=="قسم المواشي"&&a.section!==FISH_SECTION));
+  const trees=(DB.fixedAssets||[]).filter(a=>a.tree||treeRe.test(a.name||"")||(a.section&&!ksIsLvsSec(a.section)&&a.section!==FISH_SECTION));
   if(trees.length){
     let rows="", tN=0;
     trees.forEach(a=>{
@@ -9788,7 +9800,7 @@ function printFarmCensus(){
         rows+=secRow(k, fmt(Math.max(0,tn[k]))+" رأس", pr);
       });
       if(milkY) rows+=secRow("🥛 إنتاج الحليب","—",fmt(milkY)+" لتر");
-      html+=secHead("🐑 قسم المواشي")+tbl(rows+secTot(fmt(window.__lvTotal)+" رأس", milkY?fmt(milkY)+" لتر":"—"));
+      html+=secHead("🐑 "+lvsSecName())+tbl(rows+secTot(fmt(window.__lvTotal)+" رأس", milkY?fmt(milkY)+" لتر":"—"));
     }
   }
 
@@ -9843,7 +9855,7 @@ function renderSecView(){
   const fs = d.sec[sec] || {rev:0,cyc:0,direct:0,sal:0,shared:0};
   const cost = fs.cyc+fs.direct+fs.sal+fs.shared;
   if(sec===FISH_SECTION){ renderFishSecView(fs, cost); return; }
-  if(sec==="قسم المواشي"){ renderLivestockSecView(fs, cost); return; }
+  if(ksIsLvsSec(sec)){ renderLivestockSecView(fs, cost); return; }
   const cycles = DB.cycles.filter(c=>c.section===sec);
   const active = cycles.filter(c=>c.status==="نشطة");
   const readyNow = active.filter(c=>c.harvestDate && c.harvestDate<=t);
@@ -9887,7 +9899,7 @@ function renderSecView(){
 function lvBarnStats(from,to){
   const lv=getLivestock(); const inP=d=>{ d=String(d||""); return (!from||d>=from)&&(!to||d<=to); };
   const barns=[...new Set([...(lv.barns||[]).map(b=>b.name),...(lv.animals||[]).map(a=>a.barn).filter(Boolean)])];
-  const secExp=(DB.expenses||[]).filter(x=>x.section==="قسم المواشي"&&inP(x.date)&&!x.voided).reduce((s2,x)=>s2+(+x.amount||0),0);
+  const secExp=(DB.expenses||[]).filter(x=>ksIsLvsSec(x.section)&&inP(x.date)&&!x.voided).reduce((s2,x)=>s2+(+x.amount||0),0);
   const rows=barns.map(bn=>{
     const heads=(lv.animals||[]).filter(a=>a.barn===bn).reduce((s2,a)=>s2+(+a.count||0),0);
     const births=(lv.birthDeathLogs||[]).filter(x=>x.barn===bn&&x.type==="مولود"&&inP(x.date)).reduce((s2,x)=>s2+(+x.count||1),0);
@@ -16339,9 +16351,9 @@ function __censusRows(){
   const y=String(new Date().getFullYear());
   const kgOf9=(qty,unit)=>{ const u=unit||"كجم"; if(u==="كجم")return +qty||0; if(u==="جم")return (+qty||0)/1000; if(u==="طن")return (+qty||0)*1000; try{ return (+qty||0)*(invUnitKg(u)||0); }catch(e){ return 0; } };
   const treeRe=/شجر|نخيل|نخل|ليمون|زيتون|برتقال|مانجو|تين|رمان|فاكهة/;
-  const trees=(DB.fixedAssets||[]).filter(a=>a.tree||treeRe.test(a.name||"")||(a.section&&a.section!=="قسم المواشي"&&a.section!==FISH_SECTION));
+  const trees=(DB.fixedAssets||[]).filter(a=>a.tree||treeRe.test(a.name||"")||(a.section&&!ksIsLvsSec(a.section)&&a.section!==FISH_SECTION));
   /* كل قسم نباتي: أشجاره + إنتاج محاصيله هذه السنة (اطلاع) + صف فاضي للتعبئة */
-  SECTIONS.filter(s=>s!=="قسم المواشي"&&s!==FISH_SECTION).forEach(sec=>{
+  SECTIONS.filter(s=>!ksIsLvsSec(s)&&s!==FISH_SECTION).forEach(sec=>{
     trees.filter(a=>(a.section||"")===sec).forEach(a=>{
       const m=/[×xX*]\s*([\d٠-٩]+)|([\d٠-٩]+)\s*شجرة/.exec(a.name||"");
       const n=m?parseInt(String(m[1]||m[2]).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))):0;
@@ -16377,11 +16389,11 @@ function __censusRows(){
     const b9=(lv.birthDeathLogs||[]).filter(b=>b.type==="مولود"&&b.animal===k&&(b.date||"").startsWith(y)).reduce((s,b)=>s+(+b.count||1),0);
     const s9=(DB.harvests||[]).filter(hh=>hh.livestockSale&&hh.saleType==="حيوان"&&hh.animal===k&&(hh.date||"").startsWith(y)).reduce((s,hh)=>s+(hh.heads!=null?+hh.heads:(+hh.qty||0)),0);
     const pr=[b9?b9+" مولود":"",s9?s9+" مباع":""].filter(Boolean).join(" + ");
-    rows.push(["قسم المواشي","مواشي",k,"","",Math.max(0,tn[k]),"",pr,pr?"رأس":""]);
+    rows.push([lvsSecName(),"مواشي",k,"","",Math.max(0,tn[k]),"",pr,pr?"رأس":""]);
   });
   const milkY=(lv.milkLogs||[]).filter(r=>(r.date||"").startsWith(y)).reduce((s,r)=>s+(+r.morning||0)+(+r.evening||0),0);
-  if(milkY) rows.push(["قسم المواشي","إنتاج (اطلاع)","🥛 الحليب","","","","",Math.round(milkY),"لتر"]);
-  rows.push(["قسم المواشي","مواشي","","","","","","",""]);
+  if(milkY) rows.push([lvsSecName(),"إنتاج (اطلاع)","🥛 الحليب","","","","",Math.round(milkY),"لتر"]);
+  rows.push([lvsSecName(),"مواشي","","","","","","",""]);
   /* الأسماك: العدد الحالي + المحصود هذه السنة */
   try{ const agg=tankAgg(); (DB.tanks||[]).forEach(t2=>{
     const soldKg=(DB.harvests||[]).filter(hh=>hh.fishSale&&hh.tank===t2.name&&(hh.date||"").startsWith(y)).reduce((s,hh)=>s+kgOf9(hh.qty,hh.unit),0);
@@ -17996,7 +18008,7 @@ function addLivestockAnimal(e){
     barn:document.getElementById("lskAnBarn")?.value||"",
     notes:document.getElementById("lskAnNotes").value};
   const _pc=+(document.getElementById("lskAnCost")?.value)||0;
-  if(_pc>0) DB.expenses.push({id:uid(), date:today(), cat:"شراء مواشي", section:"قسم المواشي", amount:_pc, cycleId:"", employee:(CURRENT_USER?CURRENT_USER.name:""), notes:"شراء "+(r.count||"")+" "+(r.type||"")});
+  if(_pc>0) DB.expenses.push({id:uid(), date:today(), cat:"شراء مواشي", section:lvsCurSec(), amount:_pc, cycleId:"", employee:(CURRENT_USER?CURRENT_USER.name:""), notes:"شراء "+(r.count||"")+" "+(r.type||"")});
   lv.animals.push(r); save(); renderLivestock();
   document.getElementById("lskAnCount").value=""; document.getElementById("lskAnNotes").value=""; const _pc2=document.getElementById("lskAnCost"); if(_pc2)_pc2.value="";
   toast("✅ تم إضافة الحيوانات");
@@ -18197,7 +18209,7 @@ function addLvSale(e){
   const __vb=(g("lvSlTaxBase")?.value)||"incl";
   const __vf=ksVatFields(__vb, +(qty*price).toFixed(2));
   DB.harvests.push({id:uid(), date:g("lvSlDate").value||today(), cycleId:"", livestockSale:true, saleType:type, heads, animal,
-    section:"قسم المواشي", productName:"🐄 "+(animal?animal+(desc&&desc!==type?" — "+desc:""):desc), qty, unit:g("lvSlUnit").value, price,
+    section:lvsCurSec(), productName:"🐄 "+(animal?animal+(desc&&desc!==type?" — "+desc:""):desc), qty, unit:g("lvSlUnit").value, price,
     total:__vf.total, taxAmt:__vf.taxAmt, taxRate:__vf.taxRate, taxIncl:__vf.taxIncl,
     customerId:cid||"", customer:cid?custName(cid):"", paid:g("lvSlPaid").value==="1",
     employee:(CURRENT_USER?CURRENT_USER.name:""), barn:g("lvSlBarn")?.value||"", notes:g("lvSlNotes").value});
@@ -18346,7 +18358,7 @@ function delLvHealth(id){ if(!canDelete((CURRENT_USER||{}).name)){ toast("⚠️
 function renderMyTasksLv(){
   const tbl = document.getElementById("tblMyTasksLv"); if(!tbl) return;
   const me = CURRENT_USER ? CURRENT_USER.name : "";
-  const tasks = DB.assigns.filter(a=>a.section==="قسم المواشي"&&(isOwner()||empName2(a.empId)===me));
+  const tasks = DB.assigns.filter(a=>ksIsLvsSec(a.section)&&(isOwner()||empName2(a.empId)===me));
   tbl.innerHTML = `<tr><th>المهمة</th><th>القسم</th><th>الموعد</th><th>الأولوية</th><th>الحالة</th></tr>`
     +(tasks.length ? tasks.map(a=>`<tr>
         <td>${a.desc||""}</td><td>${a.section||""}</td><td>${a.due||"—"}</td>

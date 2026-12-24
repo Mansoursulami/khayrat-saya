@@ -735,10 +735,37 @@ form>button.btn:not(.secondary):not(.small){display:block;width:100%;margin-top:
         <p id="cgMfaMsg" class="muted" style="font-size:.72rem;margin-top:6px;min-height:1em"></p>
       </div>
       <div style="margin-top:10px;border-top:1px solid #eee;padding-top:10px;display:flex;flex-direction:column;gap:6px">
+        <a id="cgForgotLink" href="#" onclick="cloudGateForgotOpen();return false" style="font-size:.74rem;color:#065f46">🔑 نسيت كلمة المرور؟</a>
         <a href="#" onclick="cgShow('join');return false" style="font-size:.74rem;color:#065f46">👷 موظف جديد؟ اطلب الانضمام لمزرعتك</a>
         <a href="#" onclick="cgShow('new');return false" style="font-size:.74rem;color:#065f46">🏡 مزرعة جديدة؟ اطلب اشتراكك</a>
         <a href="privacy.html" target="_blank" rel="noopener" style="font-size:.7rem;color:#6b7280">🔒 سياسة الخصوصية</a>
       </div>
+    </div>
+    <div id="cgView_forgot" style="display:none">
+      <p class="muted" style="font-size:.78rem;margin-bottom:14px">🔑 استعادة كلمة المرور — نرسل لإيميلك رابطاً تكتب منه كلمة مرور جديدة</p>
+      <div style="text-align:right">
+        <label style="font-size:.75rem">إيميل حسابك</label>
+        <input id="cgFgEmail" type="email" style="direction:ltr;width:100%;box-sizing:border-box" placeholder="you@email.com" onkeydown="if(event.key==='Enter')cloudGateForgot()">
+      </div>
+      <button class="btn" style="width:100%;margin-top:12px" onclick="cloudGateForgot()">📧 أرسل رابط الاستعادة</button>
+      <p id="cgFgMsg" class="muted" style="font-size:.72rem;margin-top:10px;min-height:1em"></p>
+      <div style="margin-top:8px"><a href="#" onclick="cgShow('login');return false" style="font-size:.72rem;color:#666">→ رجوع لتسجيل الدخول</a></div>
+    </div>
+    <div id="cgView_reset" style="display:none">
+      <p class="muted" style="font-size:.78rem;margin-bottom:14px">🔑 كلمة مرور جديدة لحسابك <b id="cgRsWho" style="direction:ltr;unicode-bidi:isolate;display:inline-block"></b></p>
+      <div style="text-align:right">
+        <label style="font-size:.75rem">كلمة المرور الجديدة (6 أحرف فأكثر)</label>
+        <input id="cgRsPw" type="password" autocomplete="new-password" style="direction:ltr;width:100%;box-sizing:border-box;margin-bottom:10px">
+        <label style="font-size:.75rem">تأكيد كلمة المرور</label>
+        <input id="cgRsPw2" type="password" autocomplete="new-password" style="direction:ltr;width:100%;box-sizing:border-box" onkeydown="if(event.key==='Enter')cloudGateReset()">
+        <div id="cgRsMfaWrap" style="display:none;margin-top:10px">
+          <label style="font-size:.75rem">🔐 رمز التحقق من تطبيق المصادقة (6 أرقام)</label>
+          <input id="cgRsMfa" inputmode="numeric" maxlength="6" style="direction:ltr;width:100%;box-sizing:border-box;letter-spacing:.3em;text-align:center;font-size:1.1rem" placeholder="123456">
+        </div>
+      </div>
+      <button class="btn" style="width:100%;margin-top:12px" onclick="cloudGateReset()">✔️ موافق — احفظ كلمة المرور</button>
+      <p id="cgRsMsg" class="muted" style="font-size:.72rem;margin-top:10px;min-height:1em"></p>
+      <div style="margin-top:8px"><a href="#" onclick="cloudGateForgotOpen();return false" style="font-size:.72rem;color:#666">الرابط لا يعمل؟ اطلب رابطاً جديداً</a></div>
     </div>
     <div id="cgView_join" style="display:none">
       <p class="muted" style="font-size:.78rem;margin-bottom:14px">أنشئ حسابك وأرسل طلب انضمام — تدخل بعد اعتماد صاحب المزرعة</p>
@@ -4699,7 +4726,7 @@ function ksKeyBind(){
   KEY=k; return k;
 }
 ksKeyBind();
-const KS_VER="v12.51-A";
+const KS_VER="v12.52-A";
 function defAccounts(){
   /* دليل حسابات بنمط فودكس: 1 أصول، 2 التزامات، 3 حقوق ملكية، 4 إيرادات، 5 مصروفات */
   const base = [
@@ -5252,6 +5279,13 @@ function __cloudStoreTok(j,email){
    لا يفهمها فيظن أن الزر «لا يعمل». هذا المترجم يحوّلها لعربية تقول له ماذا يفعل. */
 function __ksAuthMsg(e){
   const t=String((e&&e.message)||e||"").toLowerCase();
+  /* v12.52-A: رسائل استعادة كلمة المرور */
+  if(t.includes("otp_expired")||t.includes("link is invalid")||t.includes("has expired")||t.includes("token is expired")||t.includes("bad_jwt")||t.includes("invalid jwt")||t.includes("session_not_found")||t.includes("session from session_id")||t.includes("access_denied"))
+    return "انتهت صلاحية رابط الاستعادة أو استُعمل من قبل — اطلب رابطاً جديداً";
+  if(t.includes("same_password")||t.includes("different from the old"))
+    return "كلمة المرور الجديدة مطابقة للقديمة — اختر كلمة غيرها";
+  if(t.includes("not authorized")||t.includes("email_address_not_authorized")||t.includes("error sending"))
+    return "تعذّر إرسال الرسالة من خدمة البريد — تواصل مع مزود السستم";
   if(t.includes("already registered")||t.includes("already been registered")||t.includes("user_already_exists"))
     return "هذا الإيميل له حساب بالفعل — ادخل به من الأعلى مباشرة، أو استعمل إيميلاً آخر للمزرعة الجديدة";
   if(t.includes("invalid login")||t.includes("invalid credentials"))
@@ -7573,7 +7607,117 @@ function cloudGateShow(){
     }
   }
 }
-function cgShow(v){ ["login","join","pend","new"].forEach(x=>{ const el=document.getElementById("cgView_"+x); if(el) el.style.display=(x===v)?"":"none"; }); }
+function cgShow(v){ ["login","join","pend","new","forgot","reset"].forEach(x=>{ const el=document.getElementById("cgView_"+x); if(el) el.style.display=(x===v)?"":"none"; }); }
+/* ═══ 🔑 v12.52-A — نسيت كلمة المرور ═══
+   الطلب: POST /auth/v1/recover ⇒ رسالة فيها رابط. الرابط يعيد للسستم وفي العنوان توكن استعادة (type=recovery).
+   التوكن يُقرأ مرة واحدة ويُزال من شريط العنوان فوراً، ويبقى في الذاكرة فقط (لا يُخزَّن ولا يصير جلسة دخول).
+   الحفظ: PUT /auth/v1/user بكلمة المرور الجديدة، ثم خروج شامل لكل الجلسات — فالدخول بعدها بالكلمة الجديدة من كل جهاز.
+   الاستعادة لا تتجاوز التحقق بخطوتين: الحساب المفعِّل له يُطلب منه رمز التطبيق قبل الحفظ. */
+function __ksJwtEmail(tok){ try{ const p=String(tok).split(".")[1].replace(/-/g,"+").replace(/_/g,"/"); return String(JSON.parse(atob(p)).email||""); }catch(e){ return ""; } }
+function ksRecoveryParse(){
+  try{
+    const raw=String(location.hash||"").replace(/^#/,""), qs=String(location.search||"").replace(/^[?]/,"");
+    if(!/(^|&)(access_token|error_code|error)=/.test(raw) && !/(^|&)error_code=/.test(qs)) return false;
+    const h=new URLSearchParams(raw), q=new URLSearchParams(qs);
+    const type=h.get("type")||"", tok=h.get("access_token")||"";
+    const err=h.get("error_code")||q.get("error_code")||h.get("error")||"";
+    try{ history.replaceState(null,"",location.pathname); }catch(e){ try{ location.hash=""; }catch(e2){} }   /* التوكن لا يبقى في العنوان ولا في سجل التصفح */
+    if(type==="recovery" && tok){ window.__ksRec={token:tok, email:__ksJwtEmail(tok), factorId:""}; return true; }
+    if(err && !tok){ window.__ksRecErr=String(err+" "+(h.get("error_description")||q.get("error_description")||"")); return true; }
+    return false;
+  }catch(e){ return false; }
+}
+function ksRecoveryShow(){
+  const g=document.getElementById("cloudGate"); if(!g) return;
+  g.style.display="flex";
+  if(window.__ksRec){
+    cgShow("reset"); const w=document.getElementById("cgRsWho"); if(w) w.textContent=window.__ksRec.email||"";
+    try{ document.getElementById("cgRsPw").focus(); }catch(e){}
+  }else{
+    cgShow("forgot"); __ksGateMsg("cgFgMsg","❌ "+__ksAuthMsg(window.__ksRecErr||"otp_expired"), true); window.__ksRecErr=null;
+  }
+}
+/* بعد نجاح التغيير وإعادة التحميل: رسالة واحدة على شاشة الدخول */
+function ksPwResetNote(){
+  let em=null; try{ em=sessionStorage.getItem("ksPwResetOk"); if(em!==null) sessionStorage.removeItem("ksPwResetOk"); }catch(e){}
+  if(em===null) return false;
+  const g=document.getElementById("cloudGate"); if(g) g.style.display="flex"; cgShow("login");
+  const e=document.getElementById("cgEmail"); if(e&&em) e.value=em;
+  __ksGateMsg("cgMsg","✅ تم تغيير كلمة المرور — ادخل بها الآن", false);
+  try{ document.getElementById("cgPw").focus(); }catch(e2){}
+  return true;
+}
+function cloudGateForgotOpen(){
+  cgShow("forgot");
+  try{ const a=document.getElementById("cgFgEmail"), b=document.getElementById("cgEmail"); if(a&&!a.value&&b&&b.value) a.value=b.value.trim(); }catch(e){}
+  __ksGateMsg("cgFgMsg","", false);
+}
+async function cloudGateForgot(){
+  const em=String((document.getElementById("cgFgEmail")||{}).value||"").trim();
+  if(!/^[^ @]+@[^ @]+[.][^ @]+$/.test(em)){ __ksGateMsg("cgFgMsg","⚠️ اكتب إيميل حسابك بصيغة صحيحة", true); return false; }
+  if(!navigator.onLine){ __ksGateMsg("cgFgMsg","📴 استعادة كلمة المرور تحتاج اتصالاً بالإنترنت", true); return false; }
+  if(Date.now()-(window.__ksFgAt||0)<60000){ __ksGateMsg("cgFgMsg","⏳ أُرسل طلب قبل قليل — انتظر دقيقة قبل طلب رابط جديد", true); return false; }
+  __ksGateMsg("cgFgMsg","⏳ جارٍ الإرسال…", false);
+  try{
+    let u=SUPA_URL+"/auth/v1/recover";
+    if(/^https?:$/.test(location.protocol)) u+="?redirect_to="+encodeURIComponent(location.origin+location.pathname);
+    const r=await fetch(u,{method:"POST",headers:{apikey:SUPA_KEY,"Content-Type":"application/json"},body:JSON.stringify({email:em})});
+    if(!r.ok){ let j={}; try{ j=await r.json(); }catch(e){} throw new Error(j.msg||j.error_description||j.message||j.error_code||("HTTP "+r.status)); }
+    window.__ksFgAt=Date.now();
+    /* لا نقول إن كان الإيميل مسجَّلاً أم لا — حتى لا تُستعمل الشاشة لمعرفة من له حساب */
+    __ksGateMsg("cgFgMsg","📧 إن كان هذا الإيميل مسجَّلاً فستصلك خلال دقائق رسالة فيها رابط الاستعادة. افتح الرابط واكتب كلمة المرور الجديدة. لم تصل؟ راجع مجلد الرسائل غير المرغوب فيها.", false);
+    return true;
+  }catch(e){
+    __ksGateMsg("cgFgMsg","❌ "+((e instanceof TypeError)?"لا يوجد اتصال بالإنترنت — حاول بعد عودة الاتصال":__ksAuthMsg(e)), true); return false;
+  }
+}
+function __ksRecFetch(path,opts){
+  opts=opts||{}; opts.headers=Object.assign({apikey:SUPA_KEY,"Content-Type":"application/json",Authorization:"Bearer "+((window.__ksRec||{}).token||"")},opts.headers||{});
+  return fetch(SUPA_URL+path,opts);
+}
+async function cloudGateReset(){
+  const rec=window.__ksRec; const g=i=>String((document.getElementById(i)||{}).value||"");
+  if(!rec||!rec.token){ __ksGateMsg("cgRsMsg","⚠️ افتح رابط الاستعادة من رسالة الإيميل أولاً، أو اطلب رابطاً جديداً", true); return false; }
+  const p1=g("cgRsPw"), p2=g("cgRsPw2");
+  if(p1.length<6){ __ksGateMsg("cgRsMsg","⚠️ كلمة المرور 6 أحرف فأكثر", true); return false; }
+  if(p1!==p2){ __ksGateMsg("cgRsMsg","⚠️ الكلمتان غير متطابقتين — أعد كتابة التأكيد", true); return false; }
+  if(window.__ksRsBusy) return false;
+  window.__ksRsBusy=true; __ksGateMsg("cgRsMsg","⏳ جارٍ الحفظ…", false);
+  try{
+    if(rec.factorId){
+      /* 🔐 حساب مفعِّل للتحقق بخطوتين: رمز التطبيق يرفع الجلسة إلى aal2 قبل تغيير كلمة المرور */
+      const code=g("cgRsMfa").replace(/[^0-9]/g,"");
+      if(code.length!==6){ __ksGateMsg("cgRsMsg","⚠️ أدخل رمز التحقق (6 أرقام) من تطبيق المصادقة", true); return false; }
+      const c=await __ksRecFetch("/auth/v1/factors/"+encodeURIComponent(rec.factorId)+"/challenge",{method:"POST",body:"{}"});
+      const cj=await c.json(); if(!c.ok||!cj.id) throw new Error(cj.msg||cj.message||cj.error_description||"تعذر إنشاء التحدي");
+      const v=await __ksRecFetch("/auth/v1/factors/"+encodeURIComponent(rec.factorId)+"/verify",{method:"POST",body:JSON.stringify({challenge_id:cj.id, code:code})});
+      const vj=await v.json(); if(!v.ok||!vj.access_token){ __ksGateMsg("cgRsMsg","❌ رمز التحقق غير صحيح — جرّب مرة أخرى", true); return false; }
+      rec.token=vj.access_token; rec.factorId="";
+    }
+    const r=await __ksRecFetch("/auth/v1/user",{method:"PUT",body:JSON.stringify({password:p1})});
+    let j={}; try{ j=await r.json(); }catch(e){}
+    if(!r.ok){
+      const em=String(j.msg||j.error_description||j.message||"")+" "+String(j.error_code||j.code||("HTTP "+r.status));
+      if(/aal2|insufficient_aal/i.test(em)){
+        let f=null; try{ const ur=await __ksRecFetch("/auth/v1/user"); if(ur.ok) f=mfaVerifiedFactor(await ur.json()); }catch(e){}
+        if(f){ rec.factorId=f.id; const mw=document.getElementById("cgRsMfaWrap"); if(mw) mw.style.display="";
+          __ksGateMsg("cgRsMsg","🔐 حسابك مفعّل للتحقق بخطوتين — أدخل رمز تطبيق المصادقة ثم اضغط موافق مرة ثانية", true); try{ document.getElementById("cgRsMfa").focus(); }catch(e){} return false; }
+      }
+      throw new Error(em);
+    }
+    /* ✅ تغيّرت: بصمة الدخول المحلي القديمة تُحذف، وكل الجلسات (ومنها جلسة الاستعادة نفسها) تُنهى */
+    try{ localStorage.removeItem("ksCredHash"); }catch(e){}
+    try{ await __ksRecFetch("/auth/v1/logout?scope=global",{method:"POST"}); }catch(e){}
+    const email=rec.email||String((j&&j.email)||""); window.__ksRec=null;
+    ["cgRsPw","cgRsPw2","cgRsMfa"].forEach(i=>{ const e=document.getElementById(i); if(e) e.value=""; });
+    const mw2=document.getElementById("cgRsMfaWrap"); if(mw2) mw2.style.display="none";
+    try{ sessionStorage.setItem("ksPwResetOk", email); }catch(e){}
+    if(sessionStorage.getItem("ksAuthed")==="1"){ try{ sessionStorage.removeItem("ksAuthed"); }catch(e){} location.reload(); return true; }
+    ksPwResetNote(); return true;
+  }catch(e){
+    __ksGateMsg("cgRsMsg","❌ "+((e instanceof TypeError)?"لا يوجد اتصال بالإنترنت — حاول بعد عودة الاتصال":__ksAuthMsg(e)), true); return false;
+  }finally{ window.__ksRsBusy=false; }
+}
 function cgModTgl(b){ if(b) b.classList.toggle("on"); }
 function cgReqMods(){
   const o={}; try{ document.querySelectorAll("#cgNfMods .lskChip").forEach(b=>{ if(b.classList.contains("on")) o[b.dataset.m]=true; }); }catch(e){}
@@ -21160,8 +21304,14 @@ function saveSoilTest(e){
 function deleteSoilTest(id){ if(!canDelete((CURRENT_USER||{}).name)){ toast("⚠️ ما عندك صلاحية حذف"); return; }  if(!confirm('حذف؟')) return; DB.soilTests=DB.soilTests.filter(x=>x.id!==id); save(); renderSoilTests(); }
 
 
+try{
+  Object.assign(I18N.en,{"🔑 نسيت كلمة المرور؟":"🔑 Forgot your password?","🔑 استعادة كلمة المرور — نرسل لإيميلك رابطاً تكتب منه كلمة مرور جديدة":"🔑 Password recovery — we email you a link to set a new password","إيميل حسابك":"Your account email","📧 أرسل رابط الاستعادة":"📧 Send recovery link","كلمة المرور الجديدة (6 أحرف فأكثر)":"New password (6+ characters)","تأكيد كلمة المرور":"Confirm password","✔️ موافق — احفظ كلمة المرور":"✔️ OK — save password","الرابط لا يعمل؟ اطلب رابطاً جديداً":"Link not working? Request a new one","✅ تم تغيير كلمة المرور — ادخل بها الآن":"✅ Password changed — sign in with it now","⚠️ الكلمتان غير متطابقتين — أعد كتابة التأكيد":"⚠️ The two passwords do not match — retype the confirmation","⚠️ كلمة المرور 6 أحرف فأكثر":"⚠️ Password must be 6+ characters","⚠️ اكتب إيميل حسابك بصيغة صحيحة":"⚠️ Enter your account email in a valid format","⏳ جارٍ الإرسال…":"⏳ Sending…","⏳ جارٍ الحفظ…":"⏳ Saving…","📧 إن كان هذا الإيميل مسجَّلاً فستصلك خلال دقائق رسالة فيها رابط الاستعادة. افتح الرابط واكتب كلمة المرور الجديدة. لم تصل؟ راجع مجلد الرسائل غير المرغوب فيها.":"📧 If this email is registered, a message with the recovery link will arrive within minutes. Open the link and set the new password. Not there? Check your junk folder."});
+  Object.assign(I18N.ur,{"🔑 نسيت كلمة المرور؟":"🔑 پاس ورڈ بھول گئے؟","🔑 استعادة كلمة المرور — نرسل لإيميلك رابطاً تكتب منه كلمة مرور جديدة":"🔑 پاس ورڈ بحالی — ہم آپ کی ای میل پر لنک بھیجتے ہیں جس سے نیا پاس ورڈ بنائیں","إيميل حسابك":"آپ کے اکاؤنٹ کی ای میل","📧 أرسل رابط الاستعادة":"📧 بحالی کا لنک بھیجیں","كلمة المرور الجديدة (6 أحرف فأكثر)":"نیا پاس ورڈ (6 یا زیادہ حروف)","تأكيد كلمة المرور":"پاس ورڈ کی تصدیق","✔️ موافق — احفظ كلمة المرور":"✔️ ٹھیک ہے — پاس ورڈ محفوظ کریں","الرابط لا يعمل؟ اطلب رابطاً جديداً":"لنک کام نہیں کر رہا؟ نیا لنک منگوائیں","✅ تم تغيير كلمة المرور — ادخل بها الآن":"✅ پاس ورڈ بدل گیا — اب اسی سے داخل ہوں","⚠️ الكلمتان غير متطابقتين — أعد كتابة التأكيد":"⚠️ دونوں پاس ورڈ ایک جیسے نہیں — تصدیق دوبارہ لکھیں","⚠️ كلمة المرور 6 أحرف فأكثر":"⚠️ پاس ورڈ 6 یا زیادہ حروف کا ہو","⚠️ اكتب إيميل حسابك بصيغة صحيحة":"⚠️ اپنے اکاؤنٹ کی ای میل درست شکل میں لکھیں","⏳ جارٍ الإرسال…":"⏳ بھیجا جا رہا ہے…","⏳ جارٍ الحفظ…":"⏳ محفوظ ہو رہا ہے…","📧 إن كان هذا الإيميل مسجَّلاً فستصلك خلال دقائق رسالة فيها رابط الاستعادة. افتح الرابط واكتب كلمة المرور الجديدة. لم تصل؟ راجع مجلد الرسائل غير المرغوب فيها.":"📧 اگر یہ ای میل رجسٹرڈ ہے تو چند منٹ میں بحالی کے لنک والا پیغام آئے گا۔ لنک کھول کر نیا پاس ورڈ لکھیں۔ نہیں آیا؟ جنک فولڈر دیکھیں۔"});
+}catch(e){}
 // بدء التطبيق
+const __ksRecCtx=ksRecoveryParse();   /* 🔑 رابط استعادة كلمة المرور يُقرأ قبل أي شيء ويُزال من العنوان */
 bootLogin();
+try{ if(__ksRecCtx) ksRecoveryShow(); else ksPwResetNote(); }catch(e){}
 </script>
 </body>
 </html>
